@@ -89,13 +89,85 @@ body.ht .top{display:none}
 .hl{filter:none!important}
 body.ra .c,body.ra .s,body.ra .bar{animation:none!important}
 .calm .lgo *{animation-play-state:paused!important}
+
+/* ---------- RESPONSIVE: phone, tablet, laptop, desktop ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,.it,input,select{touch-action:manipulation}
+img,svg{max-width:100%}
+input,select{font-size:16px;min-width:0}
+.row>*{min-width:0}
+.it>span:first-child{min-width:0;overflow-wrap:anywhere}
+.chips{-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:2px}.chips button{flex:none}
+.s b{overflow-wrap:anywhere}
+.w{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+.top{padding-top:max(10px,env(safe-area-inset-top))}
+body{padding-bottom:calc(90px + env(safe-area-inset-bottom));min-height:100vh;min-height:100dvh}
+body.ht .w{padding-top:max(12px,env(safe-area-inset-top))}
+#toast{bottom:calc(84px + env(safe-area-inset-bottom));max-width:92vw;width:max-content;text-align:center}
+#modal{overscroll-behavior:contain;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#modal .bill{max-width:420px;margin:0 auto}
+@media screen and (max-width:360px){.row{flex-wrap:wrap}.row>*{flex:1 1 72px}.row>.n{flex:none}.s b{font-size:17px}.nav button{font-size:10px}}
+/* Tablet and larger */
+@media screen and (min-width:700px){
+ .w{max-width:none;padding-top:16px;padding-left:16px;padding-right:16px}
+ .c,.s{animation-name:fi;animation-duration:.25s;animation-delay:0s!important}.c,.s{opacity:0}
+ body.ra .c,body.ra .s,body.lite .c,body.lite .s{opacity:1}
+ .c{margin:0}
+ #v{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+ #v>*{grid-column:1/-1;min-width:0}
+ #v>.chips,#v>p{margin:0}
+ #modal>div{max-width:640px}
+ /* Home */
+ #v[data-tab=home]>.c:not(.hero):not([style]){grid-column:auto}
+ #v[data-tab=home]>.c:not(.hero):not([style]):has(.g2),#v[data-tab=home]>.c:not(.hero):not([style]):last-child{grid-column:1/-1}
+ #v .c .g2{grid-template-columns:repeat(3,minmax(0,1fr))}
+ /* Bill: entry on the left, bill on the right */
+ #v[data-tab=bill]{grid-template-rows:auto 1fr;align-items:start}
+ #v[data-tab=bill]>.c{grid-column:1}
+ #v[data-tab=bill]>.c:last-child{grid-column:2;grid-row:1/span 2;align-self:stretch}
+ #v[data-tab=bill].editing{grid-template-rows:auto auto 1fr}
+ #v[data-tab=bill].editing>.c:first-child{grid-column:1/-1}
+ #v[data-tab=bill].editing>.c:last-child{grid-row:2/span 2}
+ /* Long lists flow into as many columns as fit */
+ #v[data-tab=stock]>.c,#v[data-tab=cust][data-ppl=sup]>.c,#v[data-tab=cust][data-ppl=staff]>.c,#cl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));column-gap:24px;align-content:start}
+ #v[data-tab=stock]>.c>:not(.it),#v[data-tab=cust][data-ppl=sup]>.c>:not(.it),#v[data-tab=cust][data-ppl=staff]>.c>:not(.it){grid-column:1/-1}
+ .it:last-child{border-bottom:1px solid var(--l)}
+ /* Report and More: cards pack into columns without gaps */
+ #v[data-tab=rep],#v[data-tab=more]{display:block;column-count:2;column-gap:14px}
+ #v[data-tab=rep]>.c,#v[data-tab=more]>.c{break-inside:avoid;margin:0 0 14px;display:inline-block;width:100%;vertical-align:top}
+ #v[data-tab=rep]>.chips,#v[data-tab=rep]>p,#v[data-tab=rep]>.chips+p+.c{column-span:all;display:block}
+ #v[data-tab=rep]>.chips,#v[data-tab=rep]>p{margin-bottom:12px}
+ #v[data-tab=rep]>.chips+p+.c .g2{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+/* Laptop and desktop: side menu */
+@media screen and (min-width:1000px){
+ body{padding:0 0 0 104px}
+ .nav{top:0;right:auto;width:104px;flex-direction:column;justify-content:flex-start;gap:6px;padding:16px 8px;border-top:0;border-right:1px solid var(--l);overflow-y:auto}
+ .nav button{flex:none;width:100%;padding:12px 0;border-radius:14px;font-size:12px;cursor:pointer}
+ .nav button:hover,.nav .on{background:#8881}
+ .nav .on:after{top:22%;bottom:22%;left:-8px;right:auto;width:4px;height:auto}
+ .w{padding:20px 24px}
+ #toast{bottom:24px;left:calc(50% + 52px)}
+ .it[onclick]{cursor:pointer}.it[onclick]:hover{background:#8881}
+ #v[data-tab=bill]{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+}
+@media screen and (min-width:1100px){
+ #v[data-tab=home]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #v[data-tab=home]>.c:not(.hero):not([style]):last-child{grid-column:auto}
+ #v .c .g2{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #v[data-tab=rep],#v[data-tab=more]{column-count:3}
+ #v[data-tab=cust][data-ppl=staff]>.c{grid-column:auto}
+ #v[data-tab=rep]>.chips+p+.c .g2{grid-template-columns:repeat(8,minmax(0,1fr))}
+}
+@media screen and (min-width:1800px){#v[data-tab=rep]{column-count:4}}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}}
 </style></head><body>
 <div class="top"><div id="lg"></div><b id="shopn">Beni Brother's<small>All Natural Products</small></b>
 <div id="tb" style="display:flex;align-items:center;gap:10px"><button class="b" id="th" onclick="db.theme=db.theme=='light'?'dark':'light';save();render()"></button><button class="b" id="eye" onclick="hide=!hide;db.hide=hide;save();render()"></button><span id="st" class="mu" style="font-size:11px">●</span></div></div>
 <div class="w" id="v"></div>
 <div class="nav" id="nav"></div>
 <div id="modal" onclick="if(event.target==this)cm()"><div id="mb"></div></div>
-<div id="toast"></div><div id="splash"><div id="sl"></div><p>Shop Manager</p><div class="ld"></div></div><div id="lock"><div id="ll"></div><h3>Enter PIN</h3><input id="lk" type="password" inputmode="numeric" maxlength="6" onkeydown="if(event.key=='Enter')unlock()"><button class="b p" onclick="unlock()">Unlock</button></div><div id="pb"></div>
+<div id="toast"></div><div id="splash"><div id="sl"></div><p>Shop Manager</p><div class="ld"></div><p style="font-size:12px">Ver. 1.0.34</p></div><div id="lock"><div id="ll"></div><h3>Enter PIN</h3><input id="lk" type="password" inputmode="numeric" maxlength="6" onkeydown="if(event.key=='Enter')unlock()"><button class="b p" onclick="unlock()">Unlock</button></div><div id="pb"></div>
 <script>
 window.appReady=new Promise(r=>{window._ar=r});
 const $=i=>document.getElementById(i),K='beni_shop_v1';
@@ -190,7 +262,7 @@ function render(){document.body.classList.toggle('ra',lastK==tab+ppl);const tb=$
  $('shopn').innerHTML=E(db.shop.name||"Beni Brother's")+'<small>All Natural Products</small>';
  $('eye').innerHTML=hide?I.eyeoff:I.eye;
  $('nav').innerHTML=[['home',I.home,'Home'],['bill',I.bill,'Bill'],['stock',I.stock,'Stock'],['cust',I.ppl,'People'],['rep',I.rep,'Report'],['more',I.more,'More']].map(x=>`<button class="${tab==x[0]?'on':''}" onclick="setTab('${x[0]}')"><span>${x[1]}</span>${x[2]}</button>`).join('');
- $('v').innerHTML=({home:vHome,bill:vBill,stock:vStock,cust:vPpl,rep:vRep,more:vMore})[tab]();
+ $('v').dataset.tab=tab;$('v').dataset.ppl=ppl;$('v').classList.toggle('editing',!!editB);$('v').innerHTML=({home:vHome,bill:vBill,stock:vStock,cust:vPpl,rep:vRep,more:vMore})[tab]();
  if(tab=='home'){const h=document.querySelector('.hero');if(h){clearTimeout(window._cm);window._cm=setTimeout(()=>h.classList.add('calm'),6000);const s=document.createElement('div');s.id='hs';h.appendChild(s);s.appendChild(tb)}}
  if(tab=='bill'){selChange();cartR()}if(tab=='cust'&&ppl=='cust')cl();if(lastK!=tab+ppl){lastK=tab+ppl;if(!isLite())cnt()}}
 /* ---------- HOME ---------- */
