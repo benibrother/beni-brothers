@@ -1,5 +1,5 @@
 // Network-first: use the latest file when online, and the last saved copy when offline (the app also opens offline)
-const C = 'beni-shell-v1';
+const C = 'beni-shell-v34';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
