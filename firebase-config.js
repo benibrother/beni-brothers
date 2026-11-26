@@ -1,5 +1,5 @@
-// Firebase Console > Project settings > "Your apps" > Web app > "Config" se yeh values copy karke yahan paste karo.
-// (Yeh keys secret nahi hoti; data ki suraksha firestore.rules aur login se hoti hai.)
+// Values from Firebase Console > Project settings > "Your apps" > Web app > "Config".
+// (These keys are not secret. Your data is protected by firestore.rules and login.)
 export const firebaseConfig = {
   apiKey: "AIzaSyCNYRwV_KNXbja-GYq6E12nf2emGzldDpY",
   authDomain: "beni-brothers.firebaseapp.com",

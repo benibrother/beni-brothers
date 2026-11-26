@@ -124,7 +124,7 @@ const N=v=>parseFloat(v)||0, q3=n=>Math.round(n*1000)/1000;
 let db,idb,ppl='cust',attD=D(),lastK='',tab='home',hide=false,rng='today',failed=false,cart=[],cf={phone:'',name:'',disc:'',paid:null},timer;
 const blank=()=>({v:1,ts:0,items:[],cust:{},bills:[],exp:[],stk:[],seq:1,staff:[],att:{},adv:[],sups:[],pur:[],rates:[],cpay:[],pin:'',theme:'dark',perf:'off',hide:false,lastBackup:0,shop:{name:"Beni Brother's",phone:'',addr:''}});
 function toast(s){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2200)}
-/* ---------- STORAGE v2: har entry IndexedDB me alag record (sirf badli hui entry save hoti hai), daily snapshot ---------- */
+/* ---------- STORAGE v2: each entry is a separate IndexedDB record (only changed entries are saved), daily snapshot ---------- */
 const COL=['items','bills','exp','stk','staff','adv','sups','pur','rates','cpay'],MAPC=['cust','att'];
 let cache=new Map(),saving=false,again=false;
 const op=()=>new Promise((res,rej)=>{try{const r=indexedDB.open('beni_shop',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('rec'))d.createObjectStore('rec')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej('blocked');setTimeout(()=>rej('timeout'),8000)}catch(e){rej(e)}});
@@ -155,7 +155,7 @@ function save(){if(failed)return;db.ts=Date.now();$('st').textContent='● savin
 async function flush(){if(failed||!db)return;if(saving){again=true;return}saving=true;let ok=false,n=0;
  try{if(idb){const m=recs(db),put=[],del=[];m.forEach((v,k)=>{const j=JSON.stringify(v);if(cache.get(k)!==j)put.push([k,v,j])});cache.forEach((_,k)=>{if(!m.has(k))del.push(k)});
   try{if(put.length||del.length)await recWrite(put,del);put.forEach(([k,,j])=>cache.set(k,j));del.forEach(k=>cache.delete(k));n=put.length+del.length;ok=true;try{window.cloudPush&&window.cloudPush(put,del)}catch(e){console.error(e)}}catch(e){console.error(e)}}
- // localStorage: sirf chhota mirror (5MB limit), IndexedDB main store hai
+ // localStorage: small mirror only (5MB limit), IndexedDB is the main store
  try{const s=JSON.stringify(db);if(s.length<2e6){localStorage.setItem(K,s);if(!idb)ok=true}else localStorage.removeItem(K)}catch(e){try{localStorage.removeItem(K)}catch(_){}}
  }finally{saving=false}
  const st=$('st');if(st){st.textContent=ok?'● saved':'● ERROR';st.style.color=ok?'#6ee79a':'#f43f5e'}if(!ok)toast('Save failed! Take a backup');
@@ -420,7 +420,7 @@ function doPay(sid,pid){const a=N($('pa').value);if(a<=0)return toast('Enter amo
 function delPur(sid,pid){const p=db.pur.find(x=>x.id==pid),s=db.sups.find(x=>x.id==sid);if(!confirm('Delete this purchase? Stock and due will be adjusted back.'))return;const i=db.items.find(x=>x.id==p.itemId)||db.items.find(x=>x.name==p.itemName);if(i)i.stock=q3(i.stock-p.qty);s.due=q3((s.due||0)-pdue(p));db.pur=db.pur.filter(x=>x.id!=pid);db.stk=db.stk.filter(x=>x.purId!=pid);save();supView(sid);render();toast('Purchase deleted')}
 function purForm(sid){if(!db.sups.length)return toast('Add a supplier first');if(!db.items.length)return toast('Add items first');
  modal(`<h3>New Purchase</h3><label>Supplier</label><select id="ps" onchange="purHint()">${db.sups.map(s=>`<option value="${s.id}" ${s.id==sid?'selected':''}>${E(s.name)}</option>`).join('')}</select><div class="row"><div style="flex:0 0 32%"><label>Item code</label><input id="pcd" placeholder="Code" autocomplete="off" oninput="byCode('pcd','pi',purHint)"></div><div><label>Item</label><select id="pi" onchange="purHint();$('pcd').value=item(this.value)?.code||'';$('pcdh').innerHTML=''">${db.items.map(i=>`<option value="${i.id}">${cd(i)}${E(i.name)} (${i.unit})</option>`).join('')}</select></div></div><div id="pcdh" style="font-size:13px;margin:-4px 0 6px"></div>
- <label>Date received (maal kab liya)</label><input id="pd" type="date" value="${D()}">
+ <label>Date received</label><input id="pd" type="date" value="${D()}">
  <div class="row"><div><label>Quantity</label><input id="pq" type="number" step="any" inputmode="decimal"></div><div><label>Rate per unit ₹</label><input id="pc" type="number" step="any" inputmode="decimal" oninput="purHint()"></div></div><div id="ph" class="mu" style="margin-bottom:8px"></div><div id="pt" style="margin-bottom:8px"></div>
  <div class="row"><div><label>Paid now ₹ (empty = full)</label><input id="pp" type="number" step="any" inputmode="decimal" oninput="purHint()"></div><div><label>Payment date</label><input id="pw" type="date" value="${D()}"></div></div>
  <div class="row"><button class="b p" onclick="doPur()">Save Purchase</button><button class="b" onclick="cm()">Cancel</button></div>`);purHint()}

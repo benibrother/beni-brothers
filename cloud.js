@@ -1,6 +1,6 @@
 /* Beni Brother's – Firebase cloud sync
-   App phone me (IndexedDB) pehle save hota hai, phir yeh file wahi entry Firebase Firestore me bhejti hai.
-   Net na ho to Firestore queue me rakhta hai aur net aate hi upload kar deta hai. */
+   The app saves on the phone (IndexedDB) first, then this file sends the same entry to Firebase Firestore.
+   Without internet, Firestore queues it and uploads it when the connection returns. */
 const G = 'https://www.gstatic.com/firebasejs/10.14.1/';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,24 +15,24 @@ let auth, fs, F; // F = firestore functions
 
 /* ---------- UI (More tab card) ---------- */
 function ui() {
-  if (!configured) return `<h3>Cloud Sync (Firebase)</h3><p class="mu">Setup baaki hai. <b>firebase-config.js</b> me apni Firebase keys daalo (README dekho). Tab tak data sirf is phone me save hoga.</p>`;
+  if (!configured) return `<h3>Cloud Sync (Firebase)</h3><p class="mu">Setup is pending. Add your Firebase keys in <b>firebase-config.js</b> (see README). Until then, data is saved only on this phone.</p>`;
   if (S.st === 'init') return `<h3>Cloud Sync (Firebase)</h3><p class="mu">Connecting…</p>`;
-  if (S.st === 'noidb') return `<h3>Cloud Sync (Firebase)</h3><p class="low">Is browser me phone-storage band hai, isliye cloud sync nahi chalega. Normal (non-private) window me kholo.</p>`;
-  if (S.st === 'fail') return `<h3>Cloud Sync (Firebase)</h3><p class="low">Firebase load nahi hua (internet check karo). App phone me normal chalta rahega.</p>`;
-  if (S.st === 'out') return `<h3>Cloud Sync (Firebase)</h3><p class="mu">Login karo, tab har entry online (Firebase) me bhi save hogi aur doosre phone par bhi dikhegi.</p>
+  if (S.st === 'noidb') return `<h3>Cloud Sync (Firebase)</h3><p class="low">Phone storage is disabled in this browser, so cloud sync will not work. Open the app in a normal (non-private) window.</p>`;
+  if (S.st === 'fail') return `<h3>Cloud Sync (Firebase)</h3><p class="low">Firebase did not load (check your internet). The app will keep working normally on this phone.</p>`;
+  if (S.st === 'out') return `<h3>Cloud Sync (Firebase)</h3><p class="mu">Log in to also save every entry online (Firebase) and see it on your other phones.</p>
    <label>Email</label><input id="cle" type="email" autocomplete="username" autocapitalize="off" value="${esc(S.em || '')}">
    <label>Password</label><input id="clp" type="password" autocomplete="current-password" onkeydown="if(event.key=='Enter')cloudLogin()">
    <button class="b p" style="width:100%" onclick="cloudLogin()">Login</button>${S.msg ? `<p class="low">${esc(S.msg)}</p>` : ''}`;
   const lab = { ok: ['● Online saved', 'ok'], busy: ['● syncing…', ''], off: ['● offline', 'mu'], err: ['● error', 'low'] }[S.sync];
   return `<h3>Cloud Sync (Firebase) <span class="${lab[1]}" style="font-size:12px;${lab[1] ? '' : 'color:var(--a)'}">${lab[0]}</span></h3>
-   <p class="mu">Login: <b>${esc(S.email)}</b><br>Har entry phone me save hone ke baad Firebase me bhi jaati hai. Net na ho to phone me safe rehti hai, net aate hi upload ho jaati hai.</p>
+   <p class="mu">Login: <b>${esc(S.email)}</b><br>Every entry is saved on this phone, then sent to Firebase. Without internet it stays safe on the phone and uploads when you are back online.</p>
    ${S.err ? `<p class="low">${esc(S.err)}</p>` : ''}
    <div class="row"><button class="b" onclick="cloudFull()">Full Sync</button><button class="b d" onclick="cloudLogout()">Logout</button></div>`;
 }
 function repaint() {
   const e = $('cloudbox'); if (!e) return;
   const a = document.activeElement;
-  if (S.st === 'out' && a && e.contains(a) && /INPUT/.test(a.tagName)) return; // typing ke time rewrite mat karo
+  if (S.st === 'out' && a && e.contains(a) && /INPUT/.test(a.tagName)) return; // do not redraw while typing
   e.innerHTML = ui();
 }
 function setSync() {
@@ -50,7 +50,7 @@ function localRec(k) {
   if (COL.includes(c)) return (db[c] || []).find(r => String(r.id) === id);
   if (MAPC.includes(c)) return (db[c] || {})[id];
 }
-function refresh() { // remote change aane par screen update (typing / billing ke beech me nahi)
+function refresh() { // update the screen after a remote change (not while typing or billing)
   clearTimeout(rt);
   const a = document.activeElement, busy = $('modal').style.display === 'block' || (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName));
   if (busy || tab === 'bill') { if (busy) rt = setTimeout(refresh, 3000); return; }
@@ -72,7 +72,7 @@ async function applyRemote(list) {
     const i = k.indexOf('/'), c = k.slice(0, i), id = k.slice(i + 1);
     if (!COL.includes(c) && !MAPC.includes(c)) continue;
     const cur = localRec(k), curJ = cur === undefined ? undefined : JSON.stringify(cur);
-    if (curJ !== cache.get(k)) continue; // phone par abhi save na hui entry hai: local jeetega
+    if (curJ !== cache.get(k)) continue; // this entry is not saved on the phone yet: local wins
     if (x.d) {
       if (cur === undefined) continue;
       if (COL.includes(c)) db[c] = db[c].filter(r => String(r.id) !== id); else delete db[c][id];
@@ -109,7 +109,7 @@ window.cloudPush = (put, del) => {
   del.forEach(k => { if (k !== 'meta/main') ops.push([k, '', 1]); });
   if (ops.length) send(ops);
 };
-function doFull(docs) { // pehli baar / Full Sync: jo entry cloud me nahi hai wo upload
+function doFull(docs) { // first run / Full Sync: upload entries missing from the cloud
   const have = new Set(); docs.forEach(d => { const x = d.data(); if (x && x.k) have.add(x.k); });
   const ops = [];
   recs(db).forEach((v, k) => { if (k !== 'meta/main' && !have.has(k)) ops.push([k, JSON.stringify(v), 0]); });
@@ -121,7 +121,7 @@ function doFull(docs) { // pehli baar / Full Sync: jo entry cloud me nahi hai wo
 const uKey = () => 'beni_cu_' + uid;
 function onErr(e) {
   console.error(e);
-  S.err = e && e.code === 'permission-denied' ? 'Permission denied: firestore.rules publish karo aur sahi login use karo.' : ((e && (e.code || e.message)) || 'Error');
+  S.err = e && e.code === 'permission-denied' ? 'Permission denied: publish firestore.rules and use the correct login.' : ((e && (e.code || e.message)) || 'Error');
   setSync();
 }
 function onSnap(snap) {
@@ -153,18 +153,18 @@ function start() {
 function stop() { if (unsub) { unsub(); unsub = null; } }
 
 /* ---------- buttons ---------- */
-const AE = { 'auth/invalid-credential': 'Email ya password galat hai', 'auth/wrong-password': 'Password galat hai', 'auth/user-not-found': 'Is email ka user nahi mila', 'auth/invalid-email': 'Email sahi likho', 'auth/network-request-failed': 'Internet nahi hai', 'auth/too-many-requests': 'Bahut try ho gaye, thodi der baad try karo' };
+const AE = { 'auth/invalid-credential': 'Wrong email or password', 'auth/wrong-password': 'Wrong password', 'auth/user-not-found': 'No user found with this email', 'auth/invalid-email': 'Enter a valid email', 'auth/network-request-failed': 'No internet connection', 'auth/too-many-requests': 'Too many attempts. Try again later' };
 window.cloudLogin = async () => {
   const e = ($('cle') || {}).value?.trim(), p = ($('clp') || {}).value;
-  S.em = e || S.em; if (!e || !p) return toast('Email aur password daalo');
-  S.msg = 'Login ho raha hai…'; document.activeElement && document.activeElement.blur(); repaint(); justLogin = true;
-  try { await F.signInWithEmailAndPassword(auth, e, p); S.msg = ''; toast('Login ho gaya'); }
-  catch (x) { justLogin = false; S.msg = AE[x.code] || x.code || 'Login nahi hua'; S.st = 'out'; repaint(); }
+  S.em = e || S.em; if (!e || !p) return toast('Enter email and password');
+  S.msg = 'Logging in…'; document.activeElement && document.activeElement.blur(); repaint(); justLogin = true;
+  try { await F.signInWithEmailAndPassword(auth, e, p); S.msg = ''; toast('Logged in'); }
+  catch (x) { justLogin = false; S.msg = AE[x.code] || x.code || 'Login failed'; S.st = 'out'; repaint(); }
 };
-window.cloudLogout = async () => { if (!confirm('Logout karein? Phone ka data safe rahega, bas online sync band hoga.')) return; await F.signOut(auth); };
+window.cloudLogout = async () => { if (!confirm('Log out? Data on this phone stays safe. Only online sync will stop.')) return; await F.signOut(auth); };
 window.cloudFull = () => {
-  if (!confirm('Poora data cloud se match karein?\n(Isme Firebase reads lagte hain, roz ke liye bar-bar mat karo.)')) return;
-  justLogin = true; start(); toast('Full sync shuru');
+  if (!confirm('Match all data with the cloud?\n(This uses Firebase reads, so avoid running it often.)')) return;
+  justLogin = true; start(); toast('Full sync started');
 };
 
 /* ---------- boot ---------- */
